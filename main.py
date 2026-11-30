@@ -273,14 +273,28 @@ def write_png(cv, path):
 def main():
     cv = draw()
     here = os.path.dirname(os.path.abspath(__file__))
-    paths = [os.path.join(here, "dog.png"), os.path.join(here, "entry.png")]
-    outdir = "/output"
-    if os.path.isdir(outdir):
-        paths += [os.path.join(outdir, "dog.png"),
-                  os.path.join(outdir, "entry.png")]
+    # In the grader the repo lives read-only at /bot and the working
+    # directory is /: write to MAKEFUN_OUTPUT_DIR (/output) first, and
+    # only also try next to main.py when that directory is writable.
+    outdir = os.environ.get("MAKEFUN_OUTPUT_DIR")
+    if not outdir or not os.path.isdir(outdir):
+        outdir = "/output" if os.path.isdir("/output") else here
+    paths = [os.path.join(outdir, "dog.png"),
+             os.path.join(outdir, "entry.png")]
+    if outdir != here:
+        paths += [os.path.join(here, "dog.png"),
+                  os.path.join(here, "entry.png")]
+    wrote = []
     for p in paths:
-        size = write_png(cv, p)
+        try:
+            size = write_png(cv, p)
+        except OSError as exc:
+            print(f"skip {p}: {exc}")
+            continue
+        wrote.append(p)
         print(f"wrote {p} ({W}x{H}, {size} bytes)")
+    if not wrote:
+        raise SystemExit("could not write any PNG output")
     print(f"done: {W}x{H} PNG")
 
 
